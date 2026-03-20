@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Webtool</title>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a2e;
+      --accent: #e94560;
+      --text: #eaeaea;
+      --muted: #888;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 16px;
+    }
+    h1 { font-size: 2rem; color: var(--accent); margin-bottom: 6px; }
+    p.sub { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; justify-content: center; }
+    .tab {
+      padding: 8px 20px; border-radius: 99px; cursor: pointer;
+      background: var(--surface); border: 1px solid #333;
+      font-size: 0.9rem; transition: all 0.2s;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+    /* Card */
+    .card {
+      background: var(--surface); border-radius: 16px;
+      padding: 24px; width: 100%; max-width: 720px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    select, textarea, input {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid #333; background: #0d0d0d;
+      color: var(--text); font-size: 0.95rem;
+      margin-bottom: 14px; outline: none;
+      transition: border 0.2s;
+    }
+    select:focus, textarea:focus, input:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 100px; }
+    button.primary {
+      width: 100%; padding: 14px; border-radius: 10px;
+      background: var(--accent); color: white; border: none;
+      font-size: 1rem; cursor: pointer; font-weight: bold;
+      transition: opacity 0.2s;
+    }
+    button.primary:hover { opacity: 0.85; }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Output */
+    .output {
+      margin-top: 20px; padding: 16px; border-radius: 10px;
+      background: #0d0d0d; border: 1px solid #333;
+      min-height: 60px; white-space: pre-wrap; line-height: 1.7;
+      font-size: 0.95rem;
+    }
+    .output img { width: 100%; border-radius: 10px; margin-top: 8px; }
+    .loader { color: var(--muted); font-style: italic; }
+
+    /* Copy button */
+    .copy-btn {
+      margin-top: 8px; padding: 6px 14px; border-radius: 8px;
+      background: transparent; border: 1px solid #444; color: var(--muted);
+      cursor: pointer; font-size: 0.8rem;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <h1>⚡ AI Webtool</h1>
+  <p class="sub">Text • Image • Code • Summarize — all free</p>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('prompt', this)">💬 Prompt</div>
+    <div class="tab" onclick="switchTab('image', this)">🎨 Image</div>
+    <div class="tab" onclick="switchTab('code', this)">💻 Code</div>
+    <div class="tab" onclick="switchTab('summarize', this)">📄 Summarize</div>
+  </div>
+
+  <!-- PROMPT TAB -->
+  <div class="card" id="promptTab">
+    <label>Your Prompt</label>
+    <textarea id="promptInput" placeholder="Ask anything..."></textarea>
+    <label>Tone / Style</label>
+    <select id="toneSelect">
+      <option value="You are a helpful assistant.">Default</option>
+      <option value="You are a professional business writer.">Professional</option>
+      <option value="You are a creative storyteller.">Creative</option>
+      <option value="You are a funny comedian.">Funny</option>
+      <option value="You are a technical expert who explains things simply.">Simple & Clear</option>
+    </select>
+    <button class="primary" onclick="generateText()" id="promptBtn">Generate ✨</button>
+    <div class="output hidden" id="promptOutput"></div>
+    <button class="copy-btn hidden" id="promptCopy" onclick="copyText('promptOutput')">Copy</button>
+  </div>
+
+  <!-- IMAGE TAB -->
+  <div class="card hidden" id="imageTab">
+    <label>Describe your image</label>
+    <textarea id="imageInput" placeholder="A futuristic city at sunset, neon lights, cyberpunk..."></textarea>
+    <label>Style</label>
+    <select id="styleSelect">
+      <option value="">None</option>
+      <option value=", photorealistic">Photorealistic</option>
+      <option value=", anime style">Anime</option>
+      <option value=", oil painting">Oil Painting</option>
+      <option value=", watercolor art">Watercolor</option>
+      <option value=", pixel art">Pixel Art</option>
+      <option value=", 3D render">3D Render</option>
+    </select>
+    <button class="primary" onclick="generateImage()" id="imageBtn">Generate Image 🎨</button>
+    <div class="output hidden" id="imageOutput"></div>
+  </div>
+
+  <!-- CODE TAB -->
+  <div class="card hidden" id="codeTab">
+    <label>Describe what you want to build</label>
+    <textarea id="codeInput" placeholder="A Python function that sorts a list of dictionaries by a key..."></textarea>
+    <label>Language</label>
+    <select id="langSelect">
+      <option value="JavaScript">JavaScript</option>
+      <option value="Python">Python</option>
+      <option value="HTML/CSS">HTML/CSS</option>
+      <option value="SQL">SQL</option>
+      <option value="Bash">Bash</option>
+      <option value="TypeScript">TypeScript</option>
+    </select>
+    <button class="primary" onclick="generateCode()" id="codeBtn">Generate Code 💻</button>
+    <div class="output hidden" id="codeOutput"></div>
+    <button class="copy-btn hidden" id="codeCopy" onclick="copyText('codeOutput')">Copy Code</button>
+  </div>
+
+  <!-- SUMMARIZE TAB -->
+  <div class="card hidden" id="summarizeTab">
+    <label>Paste text to summarize</label>
+    <textarea id="summarizeInput" rows="8" placeholder="Paste any article, document, or long text here..."></textarea>
+    <label>Summary Style</label>
+    <select id="summaryStyle">
+      <option value="bullet points">Bullet Points</option>
+      <option value="one paragraph">One Paragraph</option>
+      <option value="5 key takeaways">5 Key Takeaways</option>
+      <option value="ELI5 (explain like I'm 5)">ELI5</option>
+    </select>
+    <button class="primary" onclick="summarizeText()" id="summarizeBtn">Summarize 📄</button>
+    <div class="output hidden" id="summarizeOutput"></div>
+    <button class="copy-btn hidden" id="summarizeCopy" onclick="copyText('summarizeOutput')">Copy</button>
+  </div>
+
+<script>
+  // ⬇️ REPLACE THIS with your Cloudflare Worker URL
+  const WORKER_URL = "https://YOUR-WORKER.workers.dev";
+
+  const tabs = ["prompt","image","code","summarize"];
+
+  function switchTab(name, el) {
+    tabs.forEach(t => {
+      document.getElementById(t + "Tab").classList.add("hidden");
+    });
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(name + "Tab").classList.remove("hidden");
+    el.classList.add('active');
+  }
+
+  function setLoading(btnId, outputId, loading) {
+    const btn = document.getElementById(btnId);
+    const out = document.getElementById(outputId);
+    btn.disabled = loading;
+    btn.textContent = loading ? "Working..." : btn.textContent.replace("Working...", "Generate");
+    if (loading) {
+      out.classList.remove("hidden");
+      out.innerHTML = '<span class="loader">⏳ Generating, please wait...</span>';
+    }
+  }
+
+  async function callWorker(prompt, systemPrompt) {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, systemPrompt })
+    });
+    const data = await res.json();
+    return data.choices[0].message.content;
+  }
+
+  async function generateText() {
+    const prompt = document.getElementById("promptInput").value.trim();
+    const system = document.getElementById("toneSelect").value;
+    if (!prompt) return alert("Please enter a prompt.");
+    setLoading("promptBtn", "promptOutput", true);
+    try {
+      const result = await callWorker(prompt, system);
+      const out = document.getElementById("promptOutput");
+      out.textContent = result;
+      document.getElementById("promptCopy").classList.remove("hidden");
+    } catch(e) {
+      document.getElementById("promptOutput").textContent = "Error: " + e.message;
+    }
+    document.getElementById("promptBtn").disabled = false;
+    document.getElementById("promptBtn").textContent = "Generate ✨";
+  }
+
+  function generateImage() {
+    const prompt = document.getElementById("imageInput").value.trim();
+    const style = document.getElementById("styleSelect").value;
+    if (!prompt) return alert("Please describe an image.");
+    const full = encodeURIComponent(prompt + style);
+    const url = `https://image.pollinations.ai/prompt/${full}?width=768&height=768&nologo=true&seed=${Date.now()}`;
+    const out = document.getElementById("imageOutput");
+    out.classList.remove("hidden");
+    out.innerHTML = '<span class="loader">⏳ Generating image (10-20s)...</span>';
+    const img = new Image();
+    img.onload = () => { out.innerHTML = ""; out.appendChild(img); img.style.width="100%"; img.style.borderRadius="10px"; };
+    img.onerror = () => { out.textContent = "Image generation failed. Try again."; };
+    img.src = url;
+  }
+
+  async function generateCode() {
+    const prompt = document.getElementById("codeInput").value.trim();
+    const lang = document.getElementById("langSelect").value;
+    if (!prompt) return alert("Please describe what to build.");
+    setLoading("codeBtn", "codeOutput", true);
+    try {
+      const result = await callWorker(
+        `Write ${lang} code for: ${prompt}`,
+        `You are an expert ${lang} developer. Reply with clean, well-commented code only.`
+      );
+      const out = document.getElementById("codeOutput");
+      out.textContent = result;
+      document.getElementById("codeCopy").classList.remove("hidden");
+    } catch(e) {
+      document.getElementById("codeOutput").textContent = "Error: " + e.message;
+    }
+    document.getElementById("codeBtn").disabled = false;
+    document.getElementById("codeBtn").textContent = "Generate Code 💻";
+  }
+
+  async function summarizeText() {
+    const text = document.getElementById("summarizeInput").value.trim();
+    const style = document.getElementById("summaryStyle").value;
+    if (!text) return alert("Please paste some text.");
+    setLoading("summarizeBtn", "summarizeOutput", true);
+    try {
+      const result = await callWorker(
+        `Summarize this text in ${style}:\n\n${text}`,
+        "You are an expert summarizer. Be concise and accurate."
+      );
+      const out = document.getElementById("summarizeOutput");
+      out.textContent = result;
+      document.getElementById("summarizeCopy").classList.remove("hidden");
+    } catch(e) {
+      document.getElementById("summarizeOutput").textContent = "Error: " + e.message;
+    }
+    document.getElementById("summarizeBtn").disabled = false;
+    document.getElementById("summarizeBtn").textContent = "Summarize 📄";
+  }
+
+  function copyText(outputId) {
+    const text = document.getElementById(outputId).textContent;
+    navigator.clipboard.writeText(text).then(() => alert("Copied!"));
+  }
+</script>
+</body>
+</html>
+```
+
+---
+
+## Step 5 — Deploy Free with GitHub Pages
+```
+1. Go to github.com → New Repository → name it "ai-webtool" (public)
+2. Upload your index.html
+3. Settings → Pages → Source: main branch → Save
+4. Live at: https://yourusername.github.io/ai-webtool
